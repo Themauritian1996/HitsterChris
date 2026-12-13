@@ -1,0 +1,10 @@
+# 🎄 L'Estim'Noël — Quiz d'estimation Secret Santa
+
+Jeu multijoueur sur cellulaire : le plus proche de la bonne réponse gagne son tour pour l'échange de cadeaux.
+
+- 103 questions vérifiées (Noël, Québec/Montréal, corps humain, espace, animaux, monuments, sport…)
+- Aucun compte, aucune base de données : synchronisation temps réel via un relais MQTT public (HiveMQ, repli EMQX / Mosquitto)
+- L'appareil qui crée la salle est l'hôte : il doit rester ouvert pendant la partie
+- Reprise automatique après rafraîchissement (hôte et joueurs)
+
+Fichiers : `index.html` (interface), `app.js` (logique), `questions.js` (banque de questions), `app.css` (Tailwind compilé), `vendor/` (mqtt.js, qrcode.js).

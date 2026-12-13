@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#071d18" />
+  <title>L'Estim'Noël — Quiz d'Estimation Secret Santa</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css?v=2" />
+  <style>
+    html { background: #041210; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #123e33 0%, #09221c 45%, #041210 100%);
+      background-attachment: fixed;
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .font-festive { font-family: 'Playfair Display', Georgia, serif; }
+    .glass-card {
+      background: rgba(13, 47, 39, 0.62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(253, 230, 138, 0.18);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.38);
+    }
+    .glass-gold {
+      background: linear-gradient(135deg, rgba(245, 197, 66, 0.22) 0%, rgba(180, 83, 9, 0.25) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(253, 224, 71, 0.55);
+      box-shadow: 0 0 30px rgba(245, 197, 66, 0.22);
+    }
+    #snow-canvas, #confetti-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #snow-canvas { z-index: 0; }
+    #confetti-canvas { z-index: 50; }
+    .btn-gold { background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%); color: #1c1917; transition: transform .15s ease, box-shadow .2s ease, opacity .2s; }
+    .btn-gold:hover { box-shadow: 0 0 20px rgba(251, 191, 36, 0.45); }
+    .btn-red { background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); color: #fff; transition: transform .15s ease, box-shadow .2s ease, opacity .2s; }
+    .btn-red:hover { box-shadow: 0 0 20px rgba(239, 68, 68, 0.45); }
+    .btn-gold:active, .btn-red:active { transform: scale(0.97); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    @keyframes popIn { 0% { transform: scale(0.94); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    .animate-pop { animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .net-dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
+    /* Number line */
+    .nl-track { position: relative; height: 64px; }
+    .nl-line { position: absolute; left: 0; right: 0; top: 40px; height: 4px; border-radius: 4px; background: rgba(16,185,129,.35); }
+    .nl-mark { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font-size: 22px; line-height: 1; transition: left .8s cubic-bezier(.16,1,.3,1); }
+    .nl-mark .stem { width: 2px; height: 16px; background: rgba(255,255,255,.55); margin-top: 2px; }
+    .nl-true { position: absolute; top: 28px; transform: translateX(-50%); width: 4px; height: 28px; border-radius: 4px; background: #fbbf24; box-shadow: 0 0 12px #fbbf24; }
+    .tv-mode #q-text { font-size: clamp(1.6rem, 3.4vw, 3rem); }
+  </style>
+</head>
+<body class="relative antialiased selection:bg-amber-400 selection:text-emerald-950">
+
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- Header -->
+  <header class="relative z-20 w-full max-w-4xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <span class="text-2xl sm:text-3xl select-none">🎄</span>
+      <div>
+        <h1 class="font-festive text-lg sm:text-xl font-bold text-amber-300 leading-tight tracking-wide">L'Estim'Noël</h1>
+        <p id="header-room-badge" class="text-xs text-emerald-200/80 hidden">Salle : <span class="font-mono font-bold text-amber-200"></span></p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="net-status" title="Connexion" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl glass-card text-[11px] font-bold text-emerald-200">
+        <span class="net-dot bg-amber-400"></span><span class="hidden sm:inline" id="net-label">Connexion…</span>
+      </span>
+      <button id="btn-open-order" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl glass-card text-xs sm:text-sm font-semibold text-amber-200 hover:bg-emerald-900/80 transition">
+        <span>🎁</span><span class="hidden sm:inline">Ordre des cadeaux</span>
+        <span id="order-count-badge" class="bg-amber-400 text-emerald-950 text-xs font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+      </button>
+      <button id="btn-sound-toggle" title="Activer / Couper le son" class="p-2.5 rounded-xl glass-card text-amber-200 hover:bg-emerald-900/80 transition text-base">🔊</button>
+      <button id="btn-leave-room" title="Quitter la salle" class="hidden p-2.5 rounded-xl glass-card text-rose-300 hover:bg-rose-950/60 transition text-sm font-bold">✕</button>
+    </div>
+  </header>
+
+  <main id="app-root" class="relative z-10 w-full max-w-4xl mx-auto px-4 pb-16 pt-2">
+    <!-- LOADING -->
+    <div id="view-loading" class="flex flex-col items-center justify-center py-24 text-center">
+      <div class="text-5xl mb-4 animate-bounce">🎅</div>
+      <p class="text-amber-200 font-semibold text-lg">Connexion au chalet du Père Noël...</p>
+      <p id="loading-sub" class="text-emerald-300/70 text-sm mt-1">Initialisation multijoueur</p>
+      <button id="btn-retry" class="hidden mt-5 px-5 py-3 rounded-2xl btn-gold font-extrabold">🔄 Réessayer</button>
+    </div>
+
+    <!-- HOME -->
+    <section id="view-home" class="hidden space-y-6 animate-pop">
+      <div class="text-center py-4 sm:py-6">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-bold uppercase tracking-wider mb-3">
+          ✨ Quiz d'Estimation Secret Santa
+        </div>
+        <h2 class="font-festive text-3xl sm:text-5xl font-extrabold text-white drop-shadow mb-3">Qui choisira son cadeau en premier ?</h2>
+        <p class="text-emerald-100/80 max-w-xl mx-auto text-sm sm:text-base">
+          Tout le monde joue sur son cellulaire ! Estimez la bonne valeur : le plus proche gagne son tour pour l'échange de cadeaux, puis continue à jouer en <strong>Mode Plaisir</strong>.
+        </p>
+      </div>
+
+      <div class="glass-card rounded-3xl p-5 sm:p-7 max-w-xl mx-auto space-y-5">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">1. Ton prénom</label>
+          <input id="input-player-name" type="text" maxlength="20" autocomplete="given-name" placeholder="Ex. Alex, Sophie, Marc..."
+            class="w-full px-4 py-3.5 rounded-2xl bg-emerald-950/80 border border-emerald-700/60 text-white placeholder-emerald-400/50 text-base font-semibold focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/30" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">2. Choisis ton avatar de Noël</label>
+          <div id="avatar-grid" class="grid grid-cols-5 gap-2"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-emerald-950/80 border border-emerald-800/50">
+          <button id="tab-join" class="py-2.5 rounded-xl text-sm font-bold transition bg-amber-400 text-emerald-950 shadow">Rejoindre une salle</button>
+          <button id="tab-create" class="py-2.5 rounded-xl text-sm font-bold transition text-emerald-200 hover:text-white">Créer une salle</button>
+        </div>
+
+        <div id="panel-join" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-emerald-300 mb-2">Code de la salle (4 lettres)</label>
+            <input id="input-room-code" type="text" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="NOEL"
+              class="w-full px-4 py-3.5 rounded-2xl bg-emerald-950/80 border border-emerald-700/60 text-center font-mono text-2xl font-black tracking-[0.35em] uppercase text-amber-300 placeholder-emerald-600/50 focus:outline-none focus:border-amber-400" />
+          </div>
+          <button id="btn-join-room" class="w-full py-4 rounded-2xl btn-gold font-extrabold text-base shadow-lg">🎁 Rejoindre la partie</button>
+        </div>
+
+        <div id="panel-create" class="hidden space-y-4">
+          <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-800/60 cursor-pointer">
+            <input id="chk-tv-mode" type="checkbox" class="mt-1 w-5 h-5 accent-amber-400 rounded" />
+            <div class="text-sm">
+              <span class="font-bold text-amber-200 block">Mode Écran TV / Animateur spectateur</span>
+              <span class="text-emerald-200/70 text-xs">Cochez si cet appareil sert uniquement à projeter sur une télé (vous ne jouerez pas sur cet écran).</span>
+            </div>
+          </label>
+          <p class="text-xs text-emerald-200/70 px-1">💡 L'appareil qui crée la salle est l'« hôte » : il doit rester ouvert (écran allumé) pendant toute la partie.</p>
+          <button id="btn-create-room" class="w-full py-4 rounded-2xl btn-red font-extrabold text-base shadow-lg">🎄 Créer une nouvelle salle</button>
+        </div>
+      </div>
+      <p class="text-center text-xs text-emerald-300/50"><span id="q-bank-count">100</span> questions vérifiées · aucun compte requis</p>
+    </section>
+
+    <!-- LOBBY -->
+    <section id="view-lobby" class="hidden space-y-5 animate-pop">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="glass-card rounded-3xl p-6 flex flex-col items-center text-center justify-between">
+          <div class="w-full">
+            <span class="text-xs font-bold uppercase tracking-widest text-emerald-300">Code de la salle</span>
+            <div id="lobby-room-code" class="font-mono text-5xl sm:text-6xl font-black tracking-[0.2em] text-amber-300 my-2 select-all">----</div>
+            <p class="text-xs text-emerald-200/75 mb-4">Scannez le code QR ou entrez le code sur votre cellulaire</p>
+          </div>
+          <div class="bg-white p-3 rounded-2xl shadow-lg mb-4 inline-block">
+            <div id="qrcode-container" class="w-44 h-44 flex items-center justify-center"></div>
+          </div>
+          <div class="w-full grid grid-cols-2 gap-2">
+            <button id="btn-copy-link" class="py-3 px-3 rounded-2xl bg-emerald-900/90 hover:bg-emerald-800 border border-amber-400/30 text-amber-200 font-bold text-sm transition">🔗 Copier le lien</button>
+            <button id="btn-share-link" class="py-3 px-3 rounded-2xl bg-emerald-900/90 hover:bg-emerald-800 border border-amber-400/30 text-amber-200 font-bold text-sm transition">📤 Partager</button>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 flex flex-col justify-between space-y-5">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-lg text-amber-200">Joueurs connectés (<span id="lobby-player-count">0</span>)</h3>
+              <button id="btn-add-bot" class="text-xs px-2.5 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-300 font-semibold transition">+ Joueur fictif (test)</button>
+            </div>
+            <div id="lobby-players-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div id="lobby-host-controls" class="space-y-4 pt-4 border-t border-emerald-800/60">
+            <div class="flex items-center justify-between gap-3">
+              <label for="opt-shuffle" class="text-sm font-semibold text-emerald-100 cursor-pointer">Ordre aléatoire des questions</label>
+              <input id="opt-shuffle" type="checkbox" checked class="w-5 h-5 accent-amber-400 rounded cursor-pointer" />
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <label for="opt-autoreveal" class="text-sm font-semibold text-emerald-100 cursor-pointer">Révéler automatiquement quand tout le monde a répondu</label>
+              <input id="opt-autoreveal" type="checkbox" checked class="w-5 h-5 accent-amber-400 rounded cursor-pointer" />
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <label for="opt-timer" class="text-sm font-semibold text-emerald-100">Minuterie par manche</label>
+              <select id="opt-timer" class="px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-amber-200 text-sm font-bold focus:outline-none">
+                <option value="0">Illimitée</option>
+                <option value="30">30 secondes</option>
+                <option value="45">45 secondes</option>
+                <option value="60">60 secondes</option>
+                <option value="90">90 secondes</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <label for="opt-category" class="text-sm font-semibold text-emerald-100">Thèmes</label>
+              <select id="opt-category" class="px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-amber-200 text-sm font-bold focus:outline-none max-w-[60%]">
+                <option value="all">Tous (mélangés)</option>
+                <option value="noel">Surtout Noël & Québec</option>
+              </select>
+            </div>
+            <button id="btn-start-game" class="w-full py-4 rounded-2xl btn-gold font-extrabold text-base shadow-lg">🚀 Lancer L'Estim'Noël !</button>
+          </div>
+
+          <div id="lobby-guest-wait" class="hidden text-center py-3 px-4 rounded-2xl bg-emerald-950/60 border border-emerald-800/50 text-emerald-200 text-sm">⏳ En attente que l'hôte lance la partie...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUESTION -->
+    <section id="view-question" class="hidden space-y-5 animate-pop">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="q-round-badge" class="px-3 py-1 rounded-full bg-amber-400 text-emerald-950 text-xs font-black uppercase">Manche 1</span>
+          <span id="q-category-badge" class="px-3 py-1 rounded-full bg-emerald-800/90 border border-emerald-600/50 text-emerald-100 text-xs font-bold">Catégorie</span>
+        </div>
+        <div id="q-timer-display" class="hidden px-3.5 py-1 rounded-full bg-rose-600/90 text-white font-mono font-black text-sm shadow">⏱️ 45s</div>
+      </div>
+
+      <div id="q-player-status" class="rounded-2xl px-4 py-3 text-center font-bold text-sm"></div>
+
+      <div class="glass-card rounded-3xl p-6 sm:p-8 text-center space-y-5">
+        <h2 id="q-text" class="text-xl sm:text-3xl font-extrabold text-white leading-snug">Chargement de la question...</h2>
+        <div class="inline-block px-5 py-2 rounded-2xl bg-amber-400/15 border border-amber-400/40">
+          <span class="text-xs uppercase tracking-widest text-amber-200/80 block">Réponse attendue en</span>
+          <span id="q-unit" class="text-xl sm:text-2xl font-black text-amber-300">kilomètres</span>
+        </div>
+
+        <div id="q-input-area" class="max-w-md mx-auto pt-2 space-y-3">
+          <input id="input-guess" type="text" inputmode="decimal" autocomplete="off" placeholder="Entre ton estimation..."
+            class="w-full px-5 py-4 rounded-2xl bg-emerald-950/90 border-2 border-emerald-600/70 text-center text-2xl sm:text-3xl font-black text-white placeholder-emerald-500/50 focus:outline-none focus:border-amber-400 focus:ring-4 focus:ring-amber-400/20" />
+          <p id="guess-preview" class="text-sm font-semibold text-amber-200/90 min-h-[1.25rem]"></p>
+          <button id="btn-submit-guess" class="w-full py-4 rounded-2xl btn-gold font-extrabold text-lg shadow-lg">🔒 Verrouiller ma réponse</button>
+        </div>
+
+        <div id="q-locked-area" class="hidden max-w-md mx-auto py-4 px-5 rounded-2xl bg-emerald-900/70 border border-emerald-500/50">
+          <p id="q-locked-title" class="text-emerald-300 font-bold text-sm">✅ Réponse verrouillée !</p>
+          <p class="text-2xl font-black text-white mt-1"><span id="q-my-guess-val"></span> <span id="q-my-guess-unit" class="text-amber-300 text-lg"></span></p>
+          <p id="q-locked-sub" class="text-xs text-emerald-200/70 mt-2">En attente des autres joueurs...</p>
+        </div>
+
+        <div id="q-timeup-area" class="hidden max-w-md mx-auto py-4 px-5 rounded-2xl bg-rose-950/60 border border-rose-400/50">
+          <p class="text-rose-200 font-bold">⏱️ Temps écoulé ! Réponse non enregistrée.</p>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-emerald-200">Statut des réponses</h3>
+          <span id="q-answered-count" class="text-xs font-bold text-amber-300">0 / 0</span>
+        </div>
+        <div id="q-players-status-grid" class="flex flex-wrap gap-2"></div>
+        <div id="q-reveal-wrapper" class="pt-2 hidden space-y-2">
+          <button id="btn-reveal-answer" class="w-full py-4 rounded-2xl btn-red font-extrabold text-base shadow-lg">✨ Révéler la vraie réponse !</button>
+          <button id="btn-skip-question" class="w-full py-2.5 rounded-2xl bg-emerald-950/70 border border-emerald-700/60 text-emerald-200 text-sm font-semibold">⏭️ Changer de question (trop dure / déjà vue)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- REVEAL -->
+    <section id="view-reveal" class="hidden space-y-5 animate-pop">
+      <div class="glass-card rounded-3xl p-6 sm:p-8 text-center space-y-3">
+        <span class="text-xs font-bold uppercase tracking-widest text-emerald-300">La vraie réponse était</span>
+        <p id="rev-question" class="text-sm text-emerald-100/80 max-w-2xl mx-auto"></p>
+        <div class="text-4xl sm:text-6xl font-black text-amber-300 drop-shadow">
+          <span id="rev-answer">0</span> <span id="rev-unit" class="text-2xl sm:text-3xl text-amber-100"></span>
+        </div>
+        <p id="rev-explanation" class="text-emerald-100 text-sm sm:text-base max-w-2xl mx-auto pt-2 leading-relaxed"></p>
+        <p class="text-xs text-emerald-300/80 pt-1">📚 Source : <span id="rev-source" class="font-semibold text-emerald-200"></span></p>
+      </div>
+
+      <div id="rev-winner-card" class="glass-gold rounded-3xl p-6 text-center space-y-2">
+        <div class="text-xs font-black uppercase tracking-widest text-amber-200">🎁 Gagnant de la manche — Tour #<span id="rev-winner-rank">1</span></div>
+        <div class="flex items-center justify-center gap-3 py-1">
+          <span id="rev-winner-avatar" class="text-4xl sm:text-5xl">🎅</span>
+          <span id="rev-winner-name" class="font-festive text-3xl sm:text-4xl font-extrabold text-white">Prénom</span>
+        </div>
+        <p id="rev-winner-detail" class="text-sm font-semibold text-amber-100"></p>
+      </div>
+
+      <div id="rev-honorable-card" class="hidden rounded-2xl bg-indigo-950/70 border border-indigo-400/50 p-4 text-center">
+        <p id="rev-honorable-text" class="text-sm sm:text-base font-bold text-indigo-200"></p>
+      </div>
+
+      <div id="rev-numberline-card" class="glass-card rounded-3xl p-5 space-y-2 hidden">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-amber-300">Qui était où ?</h3>
+        <div class="px-4"><div id="rev-numberline" class="nl-track"></div></div>
+        <div class="flex justify-between text-[11px] text-emerald-300/70 font-mono"><span id="nl-min"></span><span id="nl-max"></span></div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-5 space-y-3">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-amber-300">Classement de précision</h3>
+        <div id="rev-results-list" class="space-y-2"></div>
+      </div>
+
+      <div id="rev-host-controls" class="hidden space-y-2">
+        <button id="btn-next-round" class="w-full py-4 rounded-2xl btn-gold font-extrabold text-lg shadow-lg">➡️ Manche suivante</button>
+        <button id="btn-show-final" class="hidden w-full py-2.5 rounded-2xl bg-emerald-950/70 border border-emerald-700/60 text-emerald-200 text-sm font-semibold">🏆 Revoir l'ordre du Secret Santa</button>
+      </div>
+      <div id="rev-guest-wait" class="hidden text-center py-3 text-emerald-200/80 text-sm">⏳ En attente de la manche suivante...</div>
+    </section>
+
+    <!-- FINAL -->
+    <section id="view-final" class="hidden space-y-6 animate-pop">
+      <div class="glass-gold rounded-3xl p-7 text-center space-y-3">
+        <div class="text-5xl">🎁🎄🎉</div>
+        <h2 class="font-festive text-3xl sm:text-4xl font-extrabold text-white">Ordre officiel du Secret Santa !</h2>
+        <p class="text-amber-100 text-sm sm:text-base">Tout le monde a remporté sa place. Place à l'échange de cadeaux !</p>
+      </div>
+      <div class="glass-card rounded-3xl p-6 space-y-3">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-amber-300 mb-2">Ordre de passage</h3>
+        <div id="final-order-list" class="space-y-2.5"></div>
+      </div>
+      <div id="final-host-controls" class="hidden flex flex-col sm:flex-row gap-3">
+        <button id="btn-continue-fun" class="flex-1 py-4 rounded-2xl bg-emerald-800 hover:bg-emerald-700 border border-emerald-500/50 text-white font-bold text-base transition">🎲 Continuer pour le plaisir</button>
+        <button id="btn-restart-game" class="flex-1 py-4 rounded-2xl btn-gold font-extrabold text-base shadow-lg">🔄 Nouvelle partie</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Drawer: order -->
+  <div id="modal-order" class="fixed inset-0 z-40 hidden">
+    <div id="modal-order-backdrop" class="absolute inset-0 bg-black/65 backdrop-blur-sm"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-[90%] max-w-md bg-[#08221c] border-l border-amber-400/30 p-6 flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between pb-4 border-b border-emerald-800">
+        <h3 class="font-festive text-2xl font-bold text-amber-300">🎁 Ordre des cadeaux</h3>
+        <button id="btn-close-order" class="p-2 rounded-xl bg-emerald-900/80 text-emerald-200 hover:text-white">✕</button>
+      </div>
+      <div class="flex-1 overflow-y-auto py-4 space-y-5">
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-amber-200/80 mb-2">Déjà qualifiés</h4>
+          <div id="drawer-winners-list" class="space-y-2"></div>
+        </div>
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300/80 mb-2">Encore en lice</h4>
+          <div id="drawer-remaining-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/mqtt.min.js"></script>
+  <script src="vendor/qrcode.min.js"></script>
+  <script src="questions.js?v=2"></script>
+  <script src="app.js?v=2"></script>
+</body>
+</html>
