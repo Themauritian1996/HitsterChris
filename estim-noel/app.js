@@ -318,7 +318,7 @@
         code, hostId: uid, tvMode: isTv, status: 'lobby', rev: 0,
         shuffleQuestions: true, autoReveal: true, timerSeconds: 0, themes: 'all',
         questionOrder: QUESTIONS.map(q => q.id), currentRoundIndex: 0, roundStartedAt: 0,
-        players, submissions: {}, winnersOrder: [], usedQuestionIds: [], finalShown: false,
+        players, submissions: {}, winnersOrder: [], scores: {}, usedQuestionIds: [], finalShown: false,
         lastRoundResult: null, createdAt: Date.now()
       };
       enterRoom(code);
@@ -465,6 +465,7 @@
     roomData.roundStartedAt = Date.now();
     roomData.status = 'question';
     roomData.winnersOrder = [];
+    roomData.scores = {};
     roomData.finalShown = false;
     roomData.lastRoundResult = null;
     roomData.submissions = botSubmissions(roomData.questionOrder[0]);
@@ -502,21 +503,43 @@
       isFunMode: winnerIds.has(pid)
     })).sort((a, b) => a.diff !== b.diff ? a.diff - b.diff : a.submittedAt - b.submittedAt);
 
-    const bestEligible = rankings.find(r => !r.isFunMode) || null;
+    // --- Points de la manche : seuls les joueurs encore en lice comptent ---
+    // Le plus précis reçoit N points (N = joueurs en lice), le 2e N-1 ... le dernier 1. Sans réponse : 0.
+    const scores = roomData.scores = roomData.scores || {};
+    const eligibleIds = Object.keys(players).filter(pid => !winnerIds.has(pid));
+    const N = eligibleIds.length;
+    const eligibleRanked = rankings.filter(r => !r.isFunMode);
+    const gained = {};
+    eligibleRanked.forEach((r, i) => { gained[r.playerId] = N - i; r.roundRank = i + 1; });
+    rankings.forEach(r => { r.points = r.isFunMode ? null : (gained[r.playerId] || 0); });
+    eligibleIds.forEach(pid => { scores[pid] = (scores[pid] || 0) + (gained[pid] || 0); });
+
+    const roundPos = pid => { const i = eligibleRanked.findIndex(r => r.playerId === pid); return i < 0 ? 1e9 : i; };
+    const standings = eligibleIds.map(pid => ({
+      playerId: pid, name: players[pid].name, avatar: players[pid].avatar,
+      total: scores[pid] || 0, gained: gained[pid] || 0
+    })).sort((a, b) => b.total - a.total || roundPos(a.playerId) - roundPos(b.playerId) || (players[a.playerId].joinedAt - players[b.playerId].joinedAt));
+
+    const bestEligible = eligibleRanked[0] || null;   // le plus précis parmi les joueurs en lice
     const bestOverall = rankings[0] || null;
     let honorableMention = null;
     if (bestOverall && bestOverall.isFunMode && (!bestEligible || bestOverall.diff < bestEligible.diff)) honorableMention = bestOverall;
 
-    let winnerRank = null;
-    if (bestEligible) {
-      winnersOrder.push({ playerId: bestEligible.playerId, name: bestEligible.name, avatar: bestEligible.avatar,
-        roundIndex: roomData.currentRoundIndex, questionId: q.id, guess: bestEligible.guess, answer: q.answer, diff: bestEligible.diff, autoAssigned: false });
+    // Gagnant du tour de cadeau = meneur au cumul (si au moins une réponse en lice cette manche)
+    let winner = null, winnerRank = null;
+    if (bestEligible && standings.length && standings[0].total > 0) {
+      const lead = standings[0];
+      const sub = rankings.find(r => r.playerId === lead.playerId);
+      winner = { playerId: lead.playerId, name: lead.name, avatar: lead.avatar, total: lead.total, gained: lead.gained,
+        guess: sub ? sub.guess : null, diff: sub ? sub.diff : null, mostPrecise: bestEligible.playerId === lead.playerId };
+      winnersOrder.push({ playerId: lead.playerId, name: lead.name, avatar: lead.avatar, roundIndex: roomData.currentRoundIndex,
+        questionId: q.id, total: lead.total, autoAssigned: false });
       winnerRank = winnersOrder.length;
     }
     roomData.usedQuestionIds = Array.from(new Set((roomData.usedQuestionIds || []).concat(q.id)));
     roomData.status = 'reveal';
     roomData.winnersOrder = winnersOrder;
-    roomData.lastRoundResult = { questionId: q.id, roundIndex: roomData.currentRoundIndex, winner: bestEligible, winnerRank, honorableMention, rankings };
+    roomData.lastRoundResult = { questionId: q.id, roundIndex: roomData.currentRoundIndex, winner, winnerRank, bestPrecise: bestEligible, honorableMention, rankings, standings };
     publishState();
   }
 
@@ -541,7 +564,7 @@
     if (!roomData.finalShown && remaining.length <= 1 && playersCount > 0) {
       if (remaining.length === 1) {
         const last = remaining[0];
-        roomData.winnersOrder.push({ playerId: last.id, name: last.name, avatar: last.avatar, roundIndex: roomData.currentRoundIndex, autoAssigned: true });
+        roomData.winnersOrder.push({ playerId: last.id, name: last.name, avatar: last.avatar, roundIndex: roomData.currentRoundIndex, total: (roomData.scores || {})[last.id] || 0, autoAssigned: true });
       }
       roomData.status = 'final';
       roomData.finalShown = true;
@@ -567,7 +590,7 @@
   function showFinal() { if (!amHost()) return; roomData.status = 'final'; publishState(); }
   function restartGame() {
     if (!amHost()) return;
-    Object.assign(roomData, { status: 'lobby', currentRoundIndex: 0, submissions: {}, winnersOrder: [], lastRoundResult: null, finalShown: false });
+    Object.assign(roomData, { status: 'lobby', currentRoundIndex: 0, submissions: {}, winnersOrder: [], scores: {}, lastRoundResult: null, finalShown: false });
     publishState();
   }
 
@@ -760,44 +783,67 @@
     const pct = (r) => q.answer ? ` · ${formatNum(Math.round(r.diff / Math.abs(q.answer) * 1000) / 10)} %` : '';
     const winnerCard = $('rev-winner-card');
     if (res.winner) {
+      const w = res.winner;
       winnerCard.classList.remove('hidden');
       $('rev-winner-rank').textContent = res.winnerRank;
-      $('rev-winner-avatar').textContent = res.winner.avatar;
-      $('rev-winner-name').textContent = res.winner.name + (res.winner.playerId === uid ? ' (toi !)' : '');
-      $('rev-winner-detail').textContent = `Estimation : ${fmtQ(q, res.winner.guess)} ${unitLabel(q)} (écart de ± ${fmtQ(q, res.winner.diff)}${pct(res.winner)})`;
+      $('rev-winner-avatar').textContent = w.avatar;
+      $('rev-winner-name').textContent = w.name + (w.playerId === uid ? ' (toi !)' : '');
+      $('rev-winner-detail').textContent = `Meneur au cumul : ${w.total} pt${w.total > 1 ? 's' : ''} (+${w.gained} cette manche)` +
+        (w.guess != null ? ` · estimation ${fmtQ(q, w.guess)} ${unitLabel(q)}` : ' · pas de réponse cette manche') +
+        ((res.standings || []).length > 1 && res.standings[1].total === w.total ? ' — égalité départagée par la précision de cette manche' : '');
     } else winnerCard.classList.add('hidden');
 
     const hon = $('rev-honorable-card');
+    const notes = [];
+    if (res.bestPrecise && res.winner && res.bestPrecise.playerId !== res.winner.playerId)
+      notes.push(`🎯 Plus précis cette manche : ${res.bestPrecise.avatar} ${res.bestPrecise.name} (+${res.bestPrecise.points} pts), mais ${res.winner.name} reste en tête au cumul !`);
     if (res.honorableMention) {
-      hon.classList.remove('hidden');
       const hm = res.honorableMention;
-      $('rev-honorable-text').textContent = res.winner
-        ? `👑 Mention d'honneur (Mode Plaisir) : ${hm.avatar} ${hm.name} était encore plus proche (${fmtQ(q, hm.guess)} ${unitLabel(q)}), mais laisse sa place pour les cadeaux !`
-        : `🏆 Meilleure estimation de la manche : ${hm.avatar} ${hm.name} (${fmtQ(q, hm.guess)} ${unitLabel(q)}) !`;
-    } else hon.classList.add('hidden');
+      notes.push(res.winner || res.bestPrecise
+        ? `👑 Hors-concours : ${hm.avatar} ${hm.name} a été le plus précis de tous (${fmtQ(q, hm.guess)} ${unitLabel(q)}), mais a déjà sa place pour les cadeaux !`
+        : `🏆 Meilleure estimation de la manche : ${hm.avatar} ${hm.name} (${fmtQ(q, hm.guess)} ${unitLabel(q)}) !`);
+    }
+    hon.classList.toggle('hidden', !notes.length);
+    $('rev-honorable-text').innerHTML = notes.map(escapeHtml).join('<br>');
 
     renderNumberLine(q, res.rankings || []);
 
-    const list = $('rev-results-list');
-    if (!res.rankings || !res.rankings.length) list.innerHTML = `<p class="text-sm text-emerald-300/70 text-center py-3">Aucune estimation soumise cette manche.</p>`;
-    else list.innerHTML = res.rankings.map((r, i) => {
+    // Classement cumulatif (joueurs qui étaient en lice)
+    const st = res.standings || [];
+    $('rev-standings-card').classList.toggle('hidden', !st.length);
+    $('rev-standings-list').innerHTML = st.map((r, i) => {
       const win = res.winner && res.winner.playerId === r.playerId;
       return `<div class="flex items-center justify-between gap-2 px-4 py-3 rounded-2xl border ${win ? 'bg-amber-400/20 border-amber-400/60' : r.playerId === uid ? 'bg-emerald-800/50 border-emerald-400/50' : 'bg-emerald-950/60 border-emerald-800/50'}">
         <div class="flex items-center gap-3 min-w-0">
           <span class="font-mono text-xs font-black text-emerald-400 w-6">#${i + 1}</span>
           <span class="text-2xl">${escapeHtml(r.avatar)}</span>
+          <span class="font-bold text-white text-sm truncate">${escapeHtml(r.name)}</span>
+          ${win ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-emerald-950 font-black">CADEAU #${res.winnerRank} 🎁</span>` : ''}
+        </div>
+        <div class="text-right whitespace-nowrap"><span class="font-black text-amber-200 text-lg">${r.total}</span><span class="text-xs text-emerald-300/80"> pts</span>
+          <span class="ml-1 text-xs font-bold ${r.gained ? 'text-emerald-300' : 'text-emerald-500/60'}">(+${r.gained})</span></div>
+      </div>`;
+    }).join('');
+
+    // Précision de la manche : en lice / hors-concours
+    const row = (r, label) => `<div class="flex items-center justify-between gap-2 px-4 py-3 rounded-2xl border ${r.playerId === uid ? 'bg-emerald-800/50 border-emerald-400/50' : 'bg-emerald-950/60 border-emerald-800/50'}">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="font-mono text-xs font-black text-emerald-400 w-6">${label}</span>
+          <span class="text-2xl">${escapeHtml(r.avatar)}</span>
           <div class="min-w-0">
-            <div class="font-bold text-white text-sm flex flex-wrap items-center gap-1.5">
-              <span class="truncate">${escapeHtml(r.name)}</span>
-              ${win ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-emerald-950 font-black">GAGNANT 🎁</span>' : ''}
-              ${r.isFunMode ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/40 text-indigo-200 font-bold">Mode Plaisir ⭐</span>' : ''}
-            </div>
+            <div class="font-bold text-white text-sm truncate">${escapeHtml(r.name)}</div>
             <div class="text-xs text-emerald-300/80">Écart : ± ${fmtQ(q, r.diff)} ${escapeHtml(unitLabel(q))}${pct(r)}</div>
           </div>
         </div>
-        <div class="text-right font-black text-amber-200 text-base whitespace-nowrap">${fmtQ(q, r.guess)}</div>
+        <div class="text-right whitespace-nowrap"><div class="font-black text-amber-200 text-base">${fmtQ(q, r.guess)}</div>
+          ${r.points != null ? `<div class="text-xs font-bold text-emerald-300">+${r.points} pt${r.points > 1 ? 's' : ''}</div>` : ''}</div>
       </div>`;
-    }).join('');
+    const inRace = (res.rankings || []).filter(r => !r.isFunMode);
+    const out = (res.rankings || []).filter(r => r.isFunMode);
+    $('rev-results-list').innerHTML = inRace.length ? inRace.map((r, i) => row(r, '#' + (i + 1))).join('')
+      : `<p class="text-sm text-emerald-300/70 text-center py-3">Aucune estimation en lice cette manche.</p>`;
+    $('rev-fun-card').classList.toggle('hidden', !out.length);
+    $('rev-fun-list').innerHTML = out.map(r => row(r, '⭐')).join('');
 
     const hostCtrl = $('rev-host-controls'), guestWait = $('rev-guest-wait'), next = $('btn-next-round');
     hostCtrl.classList.toggle('hidden', !isHost); guestWait.classList.toggle('hidden', isHost);
@@ -832,7 +878,7 @@
           <span class="text-2xl">${escapeHtml(w.avatar)}</span>
           <div>
             <div class="font-extrabold text-white text-base">${escapeHtml(w.name)}</div>
-            <div class="text-xs text-emerald-300/80">${w.autoAssigned ? 'Dernier joueur restant — complète l’ordre !' : `Gagnant de la manche ${w.roundIndex + 1}`}</div>
+            <div class="text-xs text-emerald-300/80">${w.autoAssigned ? 'Dernier joueur restant — complète l’ordre !' : `En tête après la manche ${w.roundIndex + 1}${w.total != null ? ` · ${w.total} pts` : ''}`}</div>
           </div>
         </div><span class="text-xl">🎁</span>
       </div>`).join('') || '<p class="text-sm text-emerald-300/70 text-center">Aucun gagnant.</p>';
@@ -846,10 +892,11 @@
         <span class="font-mono text-xs font-black text-amber-300">#${i + 1}</span><span class="text-xl">${escapeHtml(w.avatar)}</span>
         <span class="font-bold text-white text-sm">${escapeHtml(w.name)}</span></div>`).join('')
       : `<p class="text-xs text-emerald-300/60 italic">Personne n'a encore gagné de manche.</p>`;
-    const rem = playersArr.filter(p => !winnerIds.has(p.id));
+    const sc = (roomData && roomData.scores) || {};
+    const rem = playersArr.filter(p => !winnerIds.has(p.id)).sort((a, b) => (sc[b.id] || 0) - (sc[a.id] || 0));
     $('drawer-remaining-list').innerHTML = rem.length ? rem.map(p => `
       <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-emerald-950/70 border border-emerald-800/60">
-        <span class="text-xl">${escapeHtml(p.avatar)}</span><span class="font-semibold text-emerald-100 text-sm">${escapeHtml(p.name)}</span></div>`).join('')
+        <span class="text-xl">${escapeHtml(p.avatar)}</span><span class="font-semibold text-emerald-100 text-sm flex-1">${escapeHtml(p.name)}</span><span class="text-xs font-black text-amber-200">${sc[p.id] || 0} pts</span></div>`).join('')
       : `<p class="text-xs text-emerald-300/60 italic">Tous les joueurs ont leur place !</p>`;
   }
 

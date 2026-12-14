@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="app.css?v=2" />
+  <link rel="stylesheet" href="app.css?v=3" />
   <style>
     html { background: #041210; }
     body {
@@ -101,7 +101,7 @@
         </div>
         <h2 class="font-festive text-3xl sm:text-5xl font-extrabold text-white drop-shadow mb-3">Qui choisira son cadeau en premier ?</h2>
         <p class="text-emerald-100/80 max-w-xl mx-auto text-sm sm:text-base">
-          Tout le monde joue sur son cellulaire ! Estimez la bonne valeur : le plus proche gagne son tour pour l'échange de cadeaux, puis continue à jouer en <strong>Mode Plaisir</strong>.
+          Tout le monde joue sur son cellulaire ! Estimez la bonne valeur : plus tu es précis, plus tu gagnes de points. À chaque manche, le meneur au cumul choisit son cadeau et passe en <strong>Mode Plaisir</strong> (hors-concours).
         </p>
       </div>
 
@@ -269,7 +269,7 @@
       </div>
 
       <div id="rev-winner-card" class="glass-gold rounded-3xl p-6 text-center space-y-2">
-        <div class="text-xs font-black uppercase tracking-widest text-amber-200">🎁 Gagnant de la manche — Tour #<span id="rev-winner-rank">1</span></div>
+        <div class="text-xs font-black uppercase tracking-widest text-amber-200">🎁 Tour de cadeau #<span id="rev-winner-rank">1</span></div>
         <div class="flex items-center justify-center gap-3 py-1">
           <span id="rev-winner-avatar" class="text-4xl sm:text-5xl">🎅</span>
           <span id="rev-winner-name" class="font-festive text-3xl sm:text-4xl font-extrabold text-white">Prénom</span>
@@ -287,9 +287,20 @@
         <div class="flex justify-between text-[11px] text-emerald-300/70 font-mono"><span id="nl-min"></span><span id="nl-max"></span></div>
       </div>
 
+      <div id="rev-standings-card" class="glass-card rounded-3xl p-5 space-y-3">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-amber-300">🏁 Classement cumulatif (points)</h3>
+        <p class="text-xs text-emerald-200/70">Le meneur remporte le prochain tour de cadeau et passe hors-concours.</p>
+        <div id="rev-standings-list" class="space-y-2"></div>
+      </div>
+
       <div class="glass-card rounded-3xl p-5 space-y-3">
-        <h3 class="text-sm font-bold uppercase tracking-wider text-amber-300">Classement de précision</h3>
+        <h3 class="text-sm font-bold uppercase tracking-wider text-amber-300">🎯 Précision de la manche — en lice</h3>
         <div id="rev-results-list" class="space-y-2"></div>
+      </div>
+
+      <div id="rev-fun-card" class="hidden rounded-3xl p-5 space-y-3 bg-indigo-950/50 border border-indigo-400/40">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-indigo-200">⭐ Hors-concours (déjà gagnants)</h3>
+        <div id="rev-fun-list" class="space-y-2"></div>
       </div>
 
       <div id="rev-host-controls" class="hidden space-y-2">
@@ -340,7 +351,7 @@
 
   <script src="vendor/mqtt.min.js"></script>
   <script src="vendor/qrcode.min.js"></script>
-  <script src="questions.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="questions.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
