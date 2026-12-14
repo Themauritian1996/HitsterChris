@@ -597,7 +597,9 @@
   function submitGuess() {
     if (!roomData || roomData.status !== 'question') return;
     const input = $('input-guess');
-    const num = parseGuess(input.value);
+    let num = parseGuess(input.value);
+    const cq = currentQ();
+    if (cq && cq.answer < 0 && num > 0) num = -num; // clavier iPhone sans signe « − »
     if (isNaN(num)) { showToast("Entre un nombre valide !", "error"); return; }
     if (isTimeUp()) { showToast("Trop tard, le temps est écoulé !", "error"); return; }
     playLockSound();
@@ -689,7 +691,8 @@
     $('q-round-badge').textContent = `Manche ${roomData.currentRoundIndex + 1}`;
     $('q-category-badge').textContent = q.category;
     $('q-text').textContent = q.question;
-    $('q-unit').textContent = q.isYear ? 'année (ex. 1850)' : q.unit;
+    $('q-unit').textContent = q.isYear ? 'année (ex. 1850)' : (q.answer < 0 ? `${q.unit} (sous zéro)` : q.unit);
+    $('input-guess').placeholder = q.answer < 0 ? 'Ex. 30 = −30 ' + q.unit : 'Entre ton estimation...';
 
     const status = $('q-player-status');
     if (!me) {
@@ -951,7 +954,8 @@
     const guess = $('input-guess');
     guess.addEventListener('keydown', e => { if (e.key === 'Enter') submitGuess(); });
     guess.addEventListener('input', () => {
-      const q = currentQ(); const n = parseGuess(guess.value);
+      const q = currentQ(); let n = parseGuess(guess.value);
+      if (q && q.answer < 0 && n > 0) n = -n;
       $('guess-preview').textContent = guess.value.trim() === '' ? '' : (isNaN(n) ? '⚠️ Nombre invalide' : `= ${fmtQ(q, n)} ${q ? unitLabel(q) : ''}`);
     });
 

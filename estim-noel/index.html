@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="app.css?v=3" />
+  <link rel="stylesheet" href="app.css?v=4" />
   <style>
     html { background: #041210; }
     body {
@@ -191,13 +191,7 @@
                 <option value="90">90 secondes</option>
               </select>
             </div>
-            <div class="flex items-center justify-between gap-3">
-              <label for="opt-category" class="text-sm font-semibold text-emerald-100">Thèmes</label>
-              <select id="opt-category" class="px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-amber-200 text-sm font-bold focus:outline-none max-w-[60%]">
-                <option value="all">Tous (mélangés)</option>
-                <option value="noel">Surtout Noël & Québec</option>
-              </select>
-            </div>
+            <select id="opt-category" class="hidden"><option value="all">Tous</option></select>
             <button id="btn-start-game" class="w-full py-4 rounded-2xl btn-gold font-extrabold text-base shadow-lg">🚀 Lancer L'Estim'Noël !</button>
           </div>
 
@@ -351,7 +345,7 @@
 
   <script src="vendor/mqtt.min.js"></script>
   <script src="vendor/qrcode.min.js"></script>
-  <script src="questions.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="questions.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
