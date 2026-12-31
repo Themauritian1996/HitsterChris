@@ -59516,7 +59516,7 @@ void main() {
           f = t({ n: 2, custom: { goal: 5 } });
         for (
           let k = 0;
-          k < 8 &&
+          k < 2 * f.d.o.goal - 1 &&
           (c.add(f.d.s.used[k]),
           (f.d.s.count = 1),
           (f.d.s.pins[0] = [f.d.s.block.indexOf(0)]),
@@ -59531,7 +59531,7 @@ void main() {
             e(n(() => f.act(Vt(f.d.s.lost), { first: 0 }))),
             f.act(f.d.s.lost, { first: k % 2 }),
             e(f.d.s.turn === k % 2 && f.d.s.phase === "place"));
-        e(c.size === f.d.s.used.length && c.size >= 5, "plateaux sans r\xE9p\xE9tition");
+        e(f.d.over && c.size === f.d.s.used.length && c.size >= 5, "plateaux sans r\xE9p\xE9tition");
         let d = (k) => {
             Object.assign(k.d.s, { w: 7, h: 7, block: ae(49, () => 0), pins: ae(14, () => []), P: 14, count: 0 });
           },
@@ -88018,7 +88018,7 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
         ),
         r.act(s, { order: o }),
         e(
-          r.view(s).cur[i] === "horse" && !JSON.stringify(r.view(s)).includes('"horse","rat"') && r.view(-1).mine === null,
+          r.view(s).cur[i] === "horse" && !r.view(s).decks && r.view(s).mine.join() === o.join() && !JSON.stringify(r.view(s)).includes('"horse","rat","monkey","giraffe"') && r.view(-1).mine === null,
           "seule la carte visible est connue",
         ),
         e(
@@ -112550,6 +112550,7 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
       u && t(u, i + e.int(-5, 5), a + e.int(-4, 4), r);
     }
   }
+  /* @include observatoire.js */
   var zx = Object.keys(Qb);
   function ene(e, t, n = 1) {
     let o = [],
@@ -112721,7 +112722,7 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
       { got: o, bad: r }
     );
   }
-  var Jb = (e) =>
+  var Jb = (e) => e.d === "sky" ? skyArt(e) :
       bm + `<g stroke="${ym.INK}" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round">${Qb[e.d].bg(e.w)}${e.it.map(Y_).join("")}</g>`,
     Z4e = {
       G: ["Disparu", "Gone"],
@@ -112756,6 +112757,7 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
       v: ["Aspect", "Look"],
     },
     XO = (e) => {
+      if (e.sky != null) return {fr:skyDetails[e.sky][5],en:skyDetails[e.sky][6]};
       let t = Ro[e.t].q,
         n =
           e.t === "ship" && e.k === "fu"
@@ -112811,7 +112813,8 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
     w.current = v;
     let $ = (S) => {
         let E = p.current.getBoundingClientRect();
-        return [(S.clientX - E.left) / E.width, (S.clientY - E.top) / E.height];
+        const el=p.current;
+        return [(S.clientX-E.left-el.clientLeft)/el.clientWidth,(S.clientY-E.top-el.clientTop)/el.clientHeight];
       },
       x = (S) => s({ z: S.z, x: QT(S.x, S.z), y: QT(S.y, S.z) }),
       M = (S, [E, C]) => {
@@ -112820,7 +112823,7 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
         x({ z: L, x: E - ((E - P.x) * L) / P.z, y: C - ((C - P.y) * L) / P.z });
       },
       T = (S) => {
-        if (S.button) return;
+        if (S.button || m.current.size>=2) return;
         (p.current.setPointerCapture?.(S.pointerId), m.current.set(S.pointerId, $(S)));
         let E = [...m.current.values()];
         g.current = {
@@ -112852,7 +112855,8 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
       },
       A = (S) => {
         let E = g.current;
-        if ((m.current.delete(S.pointerId), m.current.size)) {
+        if (!m.current.delete(S.pointerId)) return;
+        if (m.current.size) {
           E && (E.moved = !0);
           return;
         }
@@ -112871,10 +112875,10 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
           };
         return (S.addEventListener("wheel", E, { passive: !1 }), () => S.removeEventListener("wheel", E));
       }, []),
-      _`<div class="g-spotdiff-frame"><div ref=${p} class=${Le("g-spotdiff-pic", i && "aim")} style=${{ touchAction: v.z > 1 ? "none" : "pan-y" }} role="img" aria-label=${c} onPointerDown=${T} onPointerMove=${k} onPointerUp=${A} onPointerCancel=${A}>
+      _`<div class="g-spotdiff-frame"><div ref=${p} class=${Le("g-spotdiff-pic", i && "aim")} style=${{ touchAction: v.z > 1 ? "none" : "pan-y" }} role="img" aria-label=${c} onPointerDown=${T} onPointerMove=${k} onPointerUp=${A} onPointerCancel=${A} onLostPointerCapture=${A}>
     <div style=${{ transform: `translate(${v.x * 100}%,${v.y * 100}%) scale(${v.z})` }}><${one} sc=${e} turn=${o} />${t ? _`<${one} sc=${t} turn=${o} cls="over" style=${{ opacity: n ? 1 : 0 }} />` : null}
     <svg class="art marks" viewBox="0 0 1000 1000"><g transform=${QO[o] || void 0}>${u.flatMap((S, E) => ["halo", S.tone].map((C) => _`<rect key=${C + E} class=${Le("ring", C)} x=${S[0] - 10} y=${S[1] - 10} width=${S[2] - S[0] + 20} height=${S[3] - S[1] + 20} rx="14" style=${{ strokeWidth: (C === "halo" ? 20 : 11) / v.z ** 0.8 }} />`))}${a.map((S, E) => _`<${tve} key=${E} x=${S.x} y=${S.y} z=${v.z} t=${S.t} tone=${S.tone} on=${l === E} />`)}</g></svg></div>${d ? _`<div class="g-spotdiff-blank">${d}</div>` : null}</div>
-    <div class="g-spotdiff-foot">${f ? _`<b class="g-spotdiff-tag">${f}</b>` : null}${h || _`<span></span>`}<div class="g-spotdiff-z"><button type="button" onClick=${() => M(1.6, [0.5, 0.5])} aria-label=${b("Agrandir", "Zoom in")}>+</button><button type="button" disabled=${v.z === 1} onClick=${() => x({ z: 1, x: 0, y: 0 })} aria-label=${b("Voir toute l\u2019image", "See the whole picture")}>${v.z === 1 ? "1\xD7" : v.z.toFixed(1).replace(".", b(",", ".")) + "\xD7"}</button></div></div></div>`
+    <div class="g-spotdiff-foot">${f ? _`<b class="g-spotdiff-tag">${f}</b>` : null}${h || _`<span></span>`}<div class="g-spotdiff-z"><button type="button" disabled=${v.z<=1} aria-label=${b("Réduire","Zoom out")} onClick=${()=>M(1/1.6,[.5,.5])}>−</button><button type="button" disabled=${v.z>=6} onClick=${() => M(1.6, [0.5, 0.5])} aria-label=${b("Agrandir", "Zoom in")}>+</button><button type="button" disabled=${v.z === 1} onClick=${() => x({ z: 1, x: 0, y: 0 })} aria-label=${b("Voir toute l\u2019image", "See the whole picture")}>${v.z === 1 ? "1\xD7" : v.z.toFixed(1).replace(".", b(",", ".")) + "\xD7"}</button></div></div></div>`
     );
   }
   var JT = { z: 1, x: 0, y: 0 },
@@ -112908,40 +112912,50 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
     let [o, r] = Ae(0),
       [s, i] = Ae(!1),
       [a, l] = Ae(null),
-      u = Ct(!0),
+      [auto,setAuto] = Ae(!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches),
       c = e.hit[o];
     if (
       (Ke(() => {
+        if (!auto) return;
         let p = setInterval(() => i((m) => !m), 950);
         return () => clearInterval(p);
-      }, []),
+      }, [auto]),
       Ke(() => {
-        if ((l(null), !u.current)) return;
-        let p = setTimeout(() => (o < e.hit.length - 1 ? r(o + 1) : (u.current = !1)), 3800);
+        if (!auto) return;
+        let p = setTimeout(() => (o < e.hit.length - 1 ? r(o + 1) : setAuto(false)), 3800);
         return () => clearTimeout(p);
-      }, [o]),
+      }, [o,auto]),
       !c)
     )
       return null;
     let f = e.got.map((p, m) => (p.includes(o) ? m : -1)).filter((p) => p >= 0),
       d = t >= 0 ? e.picks[t] : [],
       h = (p) => {
-        ((u.current = !1), r(p));
+        (setAuto(false), l(null), r(p));
       };
-    return _`<div class="g-spotdiff-res"><${Rx} sc=${e.a} over=${e.b} fade=${s} view=${a || nve(c.z)} setView=${l} rings=${(a ? e.hit : [c]).flatMap((p) => p.z.map((m) => Object.assign(m.slice(), { tone: t < 0 || e.got[t].includes(e.hit.indexOf(p)) ? "ok" : "no" })))} marks=${(a ? d : []).map((p, m) => ({ x: p[0], y: p[1], t: m + 1, tone: e.bad[t].includes(m) ? "no" : "ok" }))} tag=${s ? b("Apr\xE8s", "After") : b("Avant", "Before")} label=${b("Comparaison avant et apr\xE8s", "Before and after comparison")} />
+    return _`<div class="g-spotdiff-res"><${Rx} sc=${e.a} over=${e.b} fade=${s} view=${a || nve(c.z)} setView=${v=>{setAuto(false);l(v)}} rings=${(a ? e.hit : [c]).flatMap((p) => p.z.map((m) => Object.assign(m.slice(), { tone: t < 0 || e.got[t].includes(e.hit.indexOf(p)) ? "ok" : "no" })))} marks=${(a ? d : []).map((p, m) => ({ x: p[0], y: p[1], t: m + 1, tone: e.bad[t].includes(m) ? "no" : "ok" }))} tag=${s ? b("Apr\xE8s", "After") : b("Avant", "Before")} label=${b("Comparaison avant et apr\xE8s", "Before and after comparison")} />
+    <div class="g-spotdiff-marks">
+      <button type="button" class="all" aria-pressed=${!auto && !s} onClick=${()=>{setAuto(false);i(false)}}>${b("Avant","Before")}</button>
+      <button type="button" class="all" aria-pressed=${!auto && s} onClick=${()=>{setAuto(false);i(true)}}>${b("Après","After")}</button>
+      <button type="button" class="all" aria-pressed=${auto} onClick=${()=>{l(null);setAuto(!auto)}}>${auto?b("Pause","Pause"):b("Défilement","Auto")}</button>
+    </div>
     <p class="g-spotdiff-cap"><b>${Ve(XO(c))}</b><span>${f.length ? f.map((p) => _`<i key=${p} style=${{ background: at(p) }}></i>`) : null}${f.length ? f.map($e).join(", ") : b("Personne ne l\u2019a vu", "Nobody saw it")}</span></p>
     <div class="g-spotdiff-marks">${e.hit.map((p, m) => _`<button type="button" key=${m} class=${Le("on", t >= 0 && !e.got[t].includes(m) && "miss", m === o && "cur")} aria-pressed=${m === o} aria-label=${Ve(XO(p))} onClick=${() => h(m)}>${m + 1}<small>${t < 0 ? "" : e.got[t].includes(m) ? "\u2713" : "\u2717"}</small></button>`)}<button type="button" class="all" onClick=${() => {
-      ((u.current = !1), l(JT));
+      (setAuto(false), l(JT));
     }}>${b("Tout voir", "See all")}</button></div></div>`;
   }
   var KO = (e) => e.view === "memory",
-    rve = (e, t) => (zx.includes(t.o.decor) ? t.o.decor : e.decks[(e.round - 1) % e.decks.length]);
+    rve = (e, t) => (t.o.decor === "sky" || zx.includes(t.o.decor) ? t.o.decor : e.decks[(e.round - 1) % e.decks.length]);
   function JO(e, t, n) {
     (e.round++, (e.inn = n || t.seats.slice()));
     let o = rve(e, t),
       r;
-    do r = tne(ene(t, o, t.o.dens), t.o.diffs, t, { size: t.o.size, gone: !t.o.subtle });
-    while (r.hit.length < t.o.diffs);
+    for (let attempt=0; attempt<8 && o!=="sky"; attempt++) {
+      r = tne(ene(t, o, t.o.dens), t.o.diffs, t, { size:t.o.size, gone:!t.o.subtle });
+      if (r.hit.length===t.o.diffs) break;
+    }
+    if (r?.hit.length!==t.o.diffs) r=skyPair(t);
+    e.drafts=t.seats.map(()=>[]);
     if (
       ((e.a = r.a),
       (e.b = r.b),
@@ -113023,19 +113037,19 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
       },
       play: {
         fr: [
-          "Observe l\u2019image d\u2019origine : march\xE9, port, atelier, biblioth\xE8que, gare ou jardin. Agrandis-la avec deux doigts ou le bouton +, puis d\xE9place-la pour fouiller. Elle dispara\xEEt, et tu attends dix secondes.",
+          "Observe l\u2019image d\u2019origine : march\xE9, port, atelier, biblioth\xE8que, gare, jardin ou observatoire. Agrandis-la avec deux doigts ou le bouton +, puis d\xE9place-la pour fouiller. Elle dispara\xEEt, et tu attends dix secondes.",
           "La m\xEAme image revient avec exactement cinq changements : un livre remplac\xE9, une ombre du mauvais c\xF4t\xE9, une heure, un num\xE9ro, un fanion envol\xE9, un chat retourn\xE9, un objet d\xE9plac\xE9 ou apparu\u2026",
           "L\u2019image d\u2019origine n\u2019est plus visible. Touche le point exact de chaque changement pour y poser une croix : cinq croix au maximum.",
-          "La loupe montre ce qui est sous la croix, et les fl\xE8ches l\u2019ajustent. Tu peux enlever une croix et la reposer ailleurs tant que tu n\u2019as pas valid\xE9.",
+          "La loupe montre ce qui est sous la croix, et les fl\xE8ches l\u2019ajustent. Tu peux enlever une croix et la reposer ailleurs tant que tu n\u2019as pas valid\xE9. À la fin du temps, les croix reçues sont comptées.",
           "Une croix compte si son centre tombe sur le changement, \xE0 une petite marge pr\xE8s. Chaque changement trouv\xE9 donne un point. Dans la partie classique, une croix fausse ne co\xFBte rien de plus que la croix elle-m\xEAme ; un r\xE9glage lui fait enlever un point.",
           "On joue trois images diff\xE9rentes, et les points s\u2019additionnent. En cas d\u2019\xE9galit\xE9, les ex \xE6quo cherchent dans une image de plus.",
           "\xC0 la correction, chaque changement est agrandi et passe d\u2019avant \xE0 apr\xE8s.",
         ],
         en: [
-          "Study the original picture: market, harbour, workshop, library, station or garden. Enlarge it with two fingers or the + button, then drag it around to search. It disappears, and you wait ten seconds.",
+          "Study the original picture: market, harbour, workshop, library, station, garden or observatory. Enlarge it with two fingers or the + button, then drag it around to search. It disappears, and you wait ten seconds.",
           "The same picture comes back with exactly five changes: a book replaced, a shadow on the wrong side, a time, a number, a missing flag, a cat turned round, an object moved or added\u2026",
           "The original can no longer be seen. Tap the exact point of each change to place a cross: five crosses at most.",
-          "The magnifier shows what lies under the cross, and the arrows adjust it. You can remove a cross and place it elsewhere until you confirm.",
+          "The magnifier shows what lies under the cross, and the arrows adjust it. You can remove a cross and place it elsewhere until you confirm. When time runs out, marks received are scored.",
           "A cross counts if its centre falls on the change, within a small margin. Each change you find is worth one point. In the classic game a wrong cross costs nothing more than the cross itself; a setting makes it cost one point.",
           "You play three different pictures and add up the points. If there is a tie, the tied players search one more picture.",
           "At the end of a round, every change is enlarged and switches from before to after.",
@@ -113077,6 +113091,7 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
         name: { fr: "Lieu", en: "Place" },
         choices: [
           { v: "any", name: { fr: "Un diff\xE9rent \xE0 chaque image", en: "A different one each picture" } },
+          {v:"sky", name:{fr:"Observatoire",en:"Observatory"}},
           ...zx.map((e) => ({ v: e, name: { fr: Qb[e].fr, en: Qb[e].en } })),
         ],
       },
@@ -113173,6 +113188,12 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
         opts: {},
       },
       {
+        id: "stars",
+        name: {fr:"Nuit à l’observatoire",en:"Night at the observatory"},
+        desc: {fr:"Compare deux images et repère cinq détails. Zoom synchronisé.",en:"Compare both pictures and spot five details with linked zoom."},
+        opts: {decor:"sky",view:"both",rounds:1,diffs:5,mark:180,tie:false},
+      },
+      {
         id: "burglar",
         name: { fr: "Le cambrioleur", en: "The burglar" },
         desc: {
@@ -113237,7 +113258,7 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
       },
     ],
     setup(e) {
-      let t = { key: e.int(1e9), round: 0, decks: e.shuffle(zx), tot: e.seats.map(() => 0), tb: e.seats.map(() => 0), duel: 0 };
+      let t = { key: e.int(1e9), round: 0, decks: ["sky", ...e.shuffle(zx)], tot: e.seats.map(() => 0), tb: e.seats.map(() => 0), duel: 0 };
       return (JO(t, e), t);
     },
     actors(e, t) {
@@ -113263,8 +113284,14 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
           `${o.o.diffs} croix au maximum.`,
           `${o.o.diffs} crosses at most.`,
         ),
-        (e.pick[t] = n.pick.map((r) => r.slice())),
-        e.pick.every(Boolean) && ane(e, o));
+        re(n.round == null || n.round===e.round,"Image terminée.","Picture finished."));
+      const points=n.pick.map(pair=>pair.slice());
+      if (n.k==="draft") {
+        e.drafts[t]=points;
+        return;
+      }
+      e.pick[t]=points;
+      if(e.pick.every(Boolean)) ane(e,o);
     },
     timeout(e, t) {
       e.phase === "look"
@@ -113272,7 +113299,7 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
         : e.phase === "wait"
           ? ZO(e, t)
           : e.phase === "mark"
-            ? ((e.pick = e.pick.map((n) => n || [])), ane(e, t))
+            ? ((e.pick = e.pick.map((n,j) => n || e.drafts[j] || [])), ane(e, t))
             : e.phase === "res" && lne(e, t);
     },
     selftest({ assert: e, Table: t }) {
@@ -113359,6 +113386,19 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
         p.act(1, { pick: [] }),
         g(),
         e(o(p.d.over.rank) === "[[0],[2],[1]]" && p.d.over.scores.join() === "2,1,1", "d\xE9partag\xE9s"));
+      const test=t({n:2,scen:"stars",now:()=>s});
+      const points=test.d.s.hit.map(n);
+      test.act(0,{k:"draft",pick:points,round:1});
+      e(test.actors().length===2 && test.view(1).draft.length===0 && !test.view(-1).hit,"brouillon privé");
+      s=test.d.timer.end;
+      test.tick();
+      e(test.d.s.pts.join()==="5,0","croix conservées au délai");
+      for(let seed=1;seed<=120;seed++){
+        const trial=t({n:1,seed,scen:"stars",custom:{diffs:10,size:["fine","mix","large"][seed%3]}});
+        const {a,b,hit}=trial.d.s;
+        e(hit.length===10 && a.it.filter((v,j)=>v.alt!==b.it[j].alt).length===10,"dix détails modifiés");
+        e(nne(hit,hit.map(n),45).got.length===10,"dix cibles distinctes");
+      }
       let v = t({ n: 2, scen: "both" });
       e(v.d.s.phase === "mark" && v.view(0).a && v.view(0).b && !v.view(0).hit, "c\xF4te \xE0 c\xF4te : pas d\u2019observation");
     },
@@ -113377,7 +113417,7 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
       return (
         (e.phase === "look" || r || (e.phase === "mark" && !KO(n.o))) && (o.a = e.a),
         (e.phase === "mark" || r) && (o.b = e.b),
-        e.phase === "mark" && (o.mine = e.pick[t] || null),
+        e.phase === "mark" && (o.mine = e.pick[t] || null, o.draft = e.drafts[t] || []),
         r && Object.assign(o, { hit: e.hit, picks: e.pick, pts: e.pts, got: e.got, bad: e.bad }),
         o
       );
@@ -113386,7 +113426,13 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
       let o = (a) => e.a.it.filter(() => n.rnd() < a);
       if (e.phase === "look") return (hu(e.key, t, () => o(Math.min(0.78, 0.26 + n.o.look / 190))), { k: "ready" });
       if (e.phase === "res") return { k: "ready" };
-      let r = e.a ? o(0.55) : hu(e.key, t) || [],
+      let r = e.a ? o(0.55) : hu(e.key, t) || [];
+      if (e.b.d==="sky") {
+        const seen=r.filter(a=>e.b.it[a.i].alt!==a.alt);
+        const guesses=n.o.minus?[]:n.shuffle(e.b.it.filter(a=>!seen.some(b=>a.i===b.i)));
+        return {pick:[...seen,...guesses].slice(0,n.o.diffs).map(a=>[a.x,a.y])};
+      }
+      let
         s = new Set(e.b.it.map((a) => JSON.stringify(a))),
         i = [];
       for (let a of n.shuffle(r)) {
@@ -113405,7 +113451,11 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
       return { pick: i.slice(0, n.o.diffs).map((a) => a.map((l) => Math.max(0, Math.min(1e3, Math.round(l))))) };
     },
     UI({ v: e, me: t, act: n, n: o, o: r, actors: s, mine: i }) {
-      let [a, l] = Ae([]),
+      let [a, setPoints] = Ae(e.draft || []),
+        l = points => {
+          setPoints(points);
+          n({k:"draft",round:e.round,pick:points});
+        },
         [u, c] = Ae(-1),
         [f, d] = Ae(JT),
         [h, p] = Ae(0),
@@ -113414,7 +113464,7 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
         v = e.phase === "mark" && r.view === "flick",
         w = r.turn;
       (Ke(() => {
-        (l([]), c(-1));
+        (setPoints(e.draft || []), c(-1));
       }, [e.key]),
         Ke(() => d(JT), [e.key, e.phase]),
         Ke(() => {
@@ -113450,7 +113500,7 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
     ${
       e.phase === "mark"
         ? _`<div class=${Le(r.view === "both" && "g-spotdiff-two")}>${r.view === "both" ? _`<${Rx} ...${L} sc=${e.a} tag=${b("Avant", "Before")} marks=${w === "none" ? x : []} sel=${u} onTap=${m && w === "none" ? T : null} />` : null}<${Rx} ...${L} sc=${e.b} over=${v ? e.a : null} fade=${h > 2} blank=${v && (h === 0 || h === 3) ? " " : null} turn=${w} tag=${r.view === "both" ? b("Apr\xE8s", "After") : null} marks=${x} sel=${u} onTap=${m ? T : null} foot=${r.view === "both" ? null : S} /></div>${r.view === "both" ? S : null}
-      ${m ? _`${u >= 0 && a[u] ? _`<${rne} sc=${e.b} turn=${w} m=${a[u]} i=${u} nudge=${k} drop=${() => A(u)} />` : null}<${Me} kind="go wide" on=${() => n({ pick: a })}>${b("Valider ", "Confirm ")}${a.length} / ${r.diffs}<//>` : null}`
+      ${m ? _`${u >= 0 && a[u] ? _`<${rne} sc=${e.b} turn=${w} m=${a[u]} i=${u} nudge=${k} drop=${() => A(u)} />` : null}<${Me} kind="go wide" on=${() => n({ pick: a, round:e.round })}>${b("Valider ", "Confirm ")}${a.length} / ${r.diffs}<//>` : null}`
         : null
     }
     ${g ? _`<${sne} key=${e.key} v=${e} me=${t} n=${o} />` : null}
@@ -129735,9 +129785,9 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
       An.conn
     );
   }
-  function zxe(e) {
+  function zxe(e, solo=false) {
     let t = Tq(!1, { game: e.id, scen: e.scenarios?.[0]?.id, custom: {} }),
-      n = Math.min(e.players[1], e.best || e.players[2] || e.players[0]);
+      n = solo ? 1 : Math.min(e.players[1], Math.max(2,e.best || e.players[2] || e.players[0]));
     for (let o = 1; o < n; o++) t.addBot();
   }
   function xk(e, t) {
@@ -129818,6 +129868,7 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
       (e.players[0] === e.players[1] ? e.players[0] : e.players[0] + "\u2013" + e.players[1]) +
       " " +
       (e.players[1] > 1 ? b("joueurs", "players") : b("joueur", "player"));
+  const searchText = value=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   function Ose({ on: e, sel: t }) {
     let [n, o] = Ae(0),
       [r, s] = Ae(0),
@@ -129826,10 +129877,11 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
         (u) =>
           (n === 0 || u.season === (n === 9 ? 0 : n)) &&
           (!r || (u.players[0] <= r && u.players[1] >= r)) &&
-          (!i || (u.name.fr + " " + u.name.en).toLowerCase().includes(i.toLowerCase())),
+          (!i || searchText(i).split(" ").every(word=>searchText([u.name.fr,u.name.en,u.tag?.fr,u.tag?.en,u.id,u.id==="spotdiff"?"jeu des differences sept erreurs spot the difference observatoire":""].join(" ")).includes(word))),
       );
     return _`<div class="filters"><${Wt} v=${n} set=${o} label=${b("Saison", "Season")} items=${[{ v: 0, t: b("Tous", "All") + " \xB7 " + $q().length }, ...[1, 2, 3].map((u) => ({ v: u, t: Ve({ fr: nE[u][0], en: nE[u][1] }) })), { v: 9, t: b("Maison", "House") }].filter((u) => u.v !== 9 || $q().some((c) => !c.season))} /></div>
   <${Gt}><input class="inp grow" style=${{ maxWidth: "320px" }} id="find" placeholder=${b("Chercher un jeu", "Find a game")} value=${i} onInput=${(u) => a(u.target.value)} /><${Nn} v=${r} set=${s} max=${16} label=${b("Nous sommes", "We are")} fmt=${(u) => u || b("tous", "any")} /><//>
+  ${i || r || n ? _`<div class="catalogTools"><span role="status">${l.length} / ${$q().length}</span><${Me} kind="sm" on=${()=>{a("");s(0);o(0)}}>${b("Réinitialiser","Reset filters")}<//><${Me} kind="sm" off=${!l.length} on=${()=>l.length && e(l[Math.floor(Math.random()*l.length)])}>${b("Au hasard","Surprise me")}<//></div>` : null}
   <div class="cat">${l.map((u) => _`<button type="button" key=${u.id} class=${Le("gc", t === u.id && "sel")} data-season=${u.season} data-game=${u.id} onClick=${() => e(u)}><div class="em">${Dxe(u)}</div><div class="bd"><b>${Ve(u.name)}</b><span>${Ve(u.tag)}</span><span class="pl">${Aq(u)}</span></div></button>`)}</div>${l.length ? null : _`<p class="note">${b("Aucun jeu ne correspond.", "No game matches.")}</p>`}`;
   }
   function qxe() {
@@ -130142,7 +130194,7 @@ names|proper continent|Asie=Asia+rice+china,Europe=Europe+france+euro
     let i = Dl[An.sheet === "info" ? An.info : o?.sel.game];
     (An.sheet === "info" &&
       i &&
-      (s = _`<${M1} title=${Ve(i.name)}><div data-season=${i.season} style=${{ display: "grid", gap: "14px" }}><${Gt}><${Me} kind="go" on=${() => zxe(i)}>${i.players[1] === 1 || i.players[0] === 1 ? b("Jouer en solo", "Play solo") : b("Jouer contre des robots", "Play against bots")}<//><${Me} on=${() => Tq(!0, { game: i.id, scen: i.scenarios?.[0]?.id, custom: {} })}>${b("Cr\xE9er une salle avec ce jeu", "Create a room with this game")}<//><//><${Rse} g=${i} /></div><//>`),
+      (s = _`<${M1} title=${Ve(i.name)}><div data-season=${i.season} style=${{ display: "grid", gap: "14px" }}><${Gt}>${i.players[0]===1 ? _`<${Me} kind="go" on=${()=>zxe(i,true)}>${b("Jouer en solo","Play solo")}<//>`:null}${i.players[1]>1 ? _`<${Me} kind=${i.players[0]===1?"":"go"} on=${()=>zxe(i)}>${b("Jouer contre des robots","Play against bots")}<//>`:null}<${Me} on=${() => Tq(!0, { game: i.id, scen: i.scenarios?.[0]?.id, custom: {} })}>${b("Cr\xE9er une salle avec ce jeu", "Create a room with this game")}<//><//><${Rse} g=${i} /></div><//>`),
       An.sheet === "rules" && i && (s = _`<${M1} title=${Ve(i.name)}><${Rse} g=${i} /><//>`),
       An.sheet === "settings" && (s = _`<${M1} title=${b("R\xE9glages", "Settings")}><${Gxe} c=${n} /><//>`),
       An.sheet === "chat" && o && (s = _`<${M1} title=${b("Discussion", "Chat")}><${Hxe} c=${n} room=${o} /><//>`),
